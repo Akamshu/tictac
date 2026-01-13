@@ -1,221 +1,287 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>Tic Tac Toe</title>
+<meta charset="UTF-8">
+<title>Tic Tac Toe — Advanced UI</title>
 
-  <style>
-    body {
-      font-family: Arial, Helvetica, sans-serif;
-      text-align: center;
-      background: #f4f4f4;
-      margin: 0;
-      padding: 20px;
-    }
+<style>
+:root {
+  --bg-gradient: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+  --glass-bg: rgba(255, 255, 255, 0.1);
+  --glass-border: rgba(255, 255, 255, 0.25);
+  --neon-x: #00e5ff;
+  --neon-o: #ff4ecd;
+}
 
-    h1 {
-      margin-bottom: 10px;
-    }
+* {
+  box-sizing: border-box;
+}
 
-    .controls {
-      margin-bottom: 15px;
-    }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg-gradient);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Segoe UI", sans-serif;
+  color: #fff;
+}
 
-    .controls input {
-      padding: 8px;
-      margin: 5px;
-      width: 150px;
-    }
+.container {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px);
+  border-radius: 18px;
+  padding: 25px 30px 30px;
+  width: 380px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  animation: fadeIn 1s ease;
+}
 
-    .controls button {
-      padding: 8px 15px;
-      cursor: pointer;
-    }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
-    .board {
-      display: grid;
-      grid-template-columns: repeat(3, 100px);
-      gap: 6px;
-      justify-content: center;
-      margin: 20px auto;
-    }
+h1 {
+  margin: 0 0 15px;
+  text-align: center;
+  letter-spacing: 2px;
+}
 
-    .square {
-      width: 100px;
-      height: 100px;
-      border: 2px solid #333;
-      font-size: 2.5rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      background: #fff;
-    }
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 15px;
+}
 
-    .square:hover {
-      background: #eee;
-    }
+.controls input {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+  border: none;
+  outline: none;
+  background: rgba(255,255,255,0.2);
+  color: #fff;
+}
 
-    #status {
-      font-weight: bold;
-      margin-top: 10px;
-    }
-  </style>
+.controls input::placeholder {
+  color: rgba(255,255,255,0.6);
+}
+
+.controls button {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  background: linear-gradient(135deg, #00c6ff, #0072ff);
+  color: #fff;
+  font-weight: bold;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.controls button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 15px #00c6ff;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.square {
+  height: 95px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  cursor: pointer;
+  transition: background 0.3s, transform 0.15s, box-shadow 0.3s;
+  user-select: none;
+}
+
+.square:hover {
+  background: rgba(255,255,255,0.25);
+  transform: scale(1.05);
+}
+
+.square.X {
+  color: var(--neon-x);
+  text-shadow: 0 0 15px var(--neon-x);
+}
+
+.square.O {
+  color: var(--neon-o);
+  text-shadow: 0 0 15px var(--neon-o);
+}
+
+.square.win {
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 10px #fff; }
+  50% { box-shadow: 0 0 25px #fff; }
+  100% { box-shadow: 0 0 10px #fff; }
+}
+
+#status {
+  text-align: center;
+  font-weight: bold;
+  min-height: 20px;
+  letter-spacing: 1px;
+}
+
+.disabled {
+  pointer-events: none;
+  opacity: 0.7;
+}
+</style>
 </head>
+
 <body>
 
-  <h1>Tic Tac Toe</h1>
+<div class="container">
+  <h1>TIC TAC TOE</h1>
 
   <div class="controls">
-    <input id="player1" type="text" placeholder="Player 1 Name" />
-    <input id="player2" type="text" placeholder="Player 2 Name" />
-    <button id="startBtn">Start / Restart</button>
+    <input id="player1" placeholder="Player X">
+    <input id="player2" placeholder="Player O">
+    <button id="startBtn">Start</button>
   </div>
 
   <div id="board" class="board"></div>
-  <p id="status"></p>
+  <div id="status"></div>
+</div>
 
-  <script>
-    /* =========================
-       GAMEBOARD MODULE
-    ========================== */
-    const Gameboard = (() => {
-      let board = ["", "", "", "", "", "", "", "", ""];
+<script>
+/* ================= GAMEBOARD ================= */
+const Gameboard = (() => {
+  let board = Array(9).fill("");
 
-      const getBoard = () => board;
+  const getBoard = () => board;
+  const reset = () => board = Array(9).fill("");
+  const setMark = (i, mark) => {
+    if (board[i]) return false;
+    board[i] = mark;
+    return true;
+  };
 
-      const setMark = (index, mark) => {
-        if (board[index] !== "") return false;
-        board[index] = mark;
+  return { getBoard, reset, setMark };
+})();
+
+/* ================= PLAYER ================= */
+const Player = (name, mark) => ({ name, mark });
+
+/* ================= GAME CONTROLLER ================= */
+const GameController = (() => {
+  let players = [];
+  let current = 0;
+  let gameOver = false;
+  let winningPattern = null;
+
+  const start = (p1, p2) => {
+    players = [
+      Player(p1 || "Player X", "X"),
+      Player(p2 || "Player O", "O")
+    ];
+    current = 0;
+    gameOver = false;
+    winningPattern = null;
+    Gameboard.reset();
+    DisplayController.enableBoard();
+    DisplayController.setStatus(`${players[0].name}'s turn (X)`);
+  };
+
+  const play = (index) => {
+    if (gameOver) return;
+    if (!Gameboard.setMark(index, players[current].mark)) return;
+
+    DisplayController.render();
+
+    if (checkWin()) {
+      gameOver = true;
+      DisplayController.highlightWin(winningPattern);
+      DisplayController.setStatus(`${players[current].name} WINS!`);
+      DisplayController.disableBoard();
+      return;
+    }
+
+    if (Gameboard.getBoard().every(c => c)) {
+      gameOver = true;
+      DisplayController.setStatus("It's a DRAW!");
+      DisplayController.disableBoard();
+      return;
+    }
+
+    current = current === 0 ? 1 : 0;
+    DisplayController.setStatus(`${players[current].name}'s turn (${players[current].mark})`);
+  };
+
+  const checkWin = () => {
+    const b = Gameboard.getBoard();
+    const wins = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    for (let w of wins) {
+      if (w.every(i => b[i] === players[current].mark)) {
+        winningPattern = w;
         return true;
-      };
+      }
+    }
+    return false;
+  };
 
-      const resetBoard = () => {
-        board = ["", "", "", "", "", "", "", "", ""];
-      };
+  return { start, play };
+})();
 
-      return { getBoard, setMark, resetBoard };
-    })();
+/* ================= DISPLAY CONTROLLER ================= */
+const DisplayController = (() => {
+  const boardEl = document.getElementById("board");
+  const statusEl = document.getElementById("status");
+  const startBtn = document.getElementById("startBtn");
 
-    /* =========================
-       PLAYER FACTORY
-    ========================== */
-    const Player = (name, mark) => {
-      const getName = () => name;
-      const getMark = () => mark;
-      return { getName, getMark };
-    };
+  const render = () => {
+    boardEl.innerHTML = "";
+    Gameboard.getBoard().forEach((mark, i) => {
+      const cell = document.createElement("div");
+      cell.className = `square ${mark}`;
+      cell.textContent = mark;
+      cell.onclick = () => GameController.play(i);
+      boardEl.appendChild(cell);
+    });
+  };
 
-    /* =========================
-       GAME CONTROLLER
-    ========================== */
-    const GameController = (() => {
-      let players = [];
-      let currentPlayerIndex = 0;
-      let gameOver = false;
+  const highlightWin = (pattern) => {
+    pattern.forEach(i => {
+      boardEl.children[i].classList.add("win");
+    });
+  };
 
-      const startGame = (name1, name2) => {
-        players = [
-          Player(name1 || "Player 1", "X"),
-          Player(name2 || "Player 2", "O"),
-        ];
-        currentPlayerIndex = 0;
-        gameOver = false;
-        Gameboard.resetBoard();
-        DisplayController.setStatus(`${players[0].getName()}'s turn (X)`);
-      };
+  const setStatus = (msg) => statusEl.textContent = msg;
+  const disableBoard = () => boardEl.classList.add("disabled");
+  const enableBoard = () => boardEl.classList.remove("disabled");
 
-      const getCurrentPlayer = () => players[currentPlayerIndex];
+  startBtn.onclick = () => {
+    GameController.start(
+      document.getElementById("player1").value,
+      document.getElementById("player2").value
+    );
+    render();
+  };
 
-      const switchPlayer = () => {
-        currentPlayerIndex = currentPlayerIndex === 0 ? 1 : 0;
-        DisplayController.setStatus(
-          `${getCurrentPlayer().getName()}'s turn (${getCurrentPlayer().getMark()})`
-        );
-      };
-
-      const playRound = (index) => {
-        if (gameOver) return;
-
-        const placed = Gameboard.setMark(index, getCurrentPlayer().getMark());
-        if (!placed) return;
-
-        DisplayController.renderBoard();
-
-        if (checkWin()) {
-          DisplayController.setStatus(
-            `${getCurrentPlayer().getName()} wins!`
-          );
-          gameOver = true;
-          return;
-        }
-
-        if (checkTie()) {
-          DisplayController.setStatus("It's a tie!");
-          gameOver = true;
-          return;
-        }
-
-        switchPlayer();
-      };
-
-      const checkWin = () => {
-        const board = Gameboard.getBoard();
-        const winPatterns = [
-          [0,1,2], [3,4,5], [6,7,8],
-          [0,3,6], [1,4,7], [2,5,8],
-          [0,4,8], [2,4,6],
-        ];
-
-        return winPatterns.some(pattern =>
-          pattern.every(
-            index => board[index] === getCurrentPlayer().getMark()
-          )
-        );
-      };
-
-      const checkTie = () => {
-        return Gameboard.getBoard().every(cell => cell !== "");
-      };
-
-      return { startGame, playRound };
-    })();
-
-    /* =========================
-       DISPLAY CONTROLLER
-    ========================== */
-    const DisplayController = (() => {
-      const boardDiv = document.getElementById("board");
-      const statusText = document.getElementById("status");
-      const startBtn = document.getElementById("startBtn");
-
-      const renderBoard = () => {
-        boardDiv.innerHTML = "";
-        Gameboard.getBoard().forEach((mark, index) => {
-          const square = document.createElement("div");
-          square.classList.add("square");
-          square.textContent = mark;
-          square.addEventListener("click", () => {
-            GameController.playRound(index);
-          });
-          boardDiv.appendChild(square);
-        });
-      };
-
-      const setStatus = (message) => {
-        statusText.textContent = message;
-      };
-
-      startBtn.addEventListener("click", () => {
-        const p1 = document.getElementById("player1").value;
-        const p2 = document.getElementById("player2").value;
-        GameController.startGame(p1, p2);
-        renderBoard();
-      });
-
-      return { renderBoard, setStatus };
-    })();
-  </script>
+  return { render, setStatus, highlightWin, disableBoard, enableBoard };
+})();
+</script>
 
 </body>
 </html>
