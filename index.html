@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tic Tac Toe</title>
+
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      text-align: center;
+      background: #f4f4f4;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    .controls {
+      margin-bottom: 15px;
+    }
+
+    .controls input {
+      padding: 8px;
+      margin: 5px;
+      width: 150px;
+    }
+
+    .controls button {
+      padding: 8px 15px;
+      cursor: pointer;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      gap: 6px;
+      justify-content: center;
+      margin: 20px auto;
+    }
+
+    .square {
+      width: 100px;
+      height: 100px;
+      border: 2px solid #333;
+      font-size: 2.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: #fff;
+    }
+
+    .square:hover {
+      background: #eee;
+    }
+
+    #status {
+      font-weight: bold;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Tic Tac Toe</h1>
+
+  <div class="controls">
+    <input id="player1" type="text" placeholder="Player 1 Name" />
+    <input id="player2" type="text" placeholder="Player 2 Name" />
+    <button id="startBtn">Start / Restart</button>
+  </div>
+
+  <div id="board" class="board"></div>
+  <p id="status"></p>
+
+  <script>
+    /* =========================
+       GAMEBOARD MODULE
+    ========================== */
+    const Gameboard = (() => {
+      let board = ["", "", "", "", "", "", "", "", ""];
+
+      const getBoard = () => board;
+
+      const setMark = (index, mark) => {
+        if (board[index] !== "") return false;
+        board[index] = mark;
+        return true;
+      };
+
+      const resetBoard = () => {
+        board = ["", "", "", "", "", "", "", "", ""];
+      };
+
+      return { getBoard, setMark, resetBoard };
+    })();
+
+    /* =========================
+       PLAYER FACTORY
+    ========================== */
+    const Player = (name, mark) => {
+      const getName = () => name;
+      const getMark = () => mark;
+      return { getName, getMark };
+    };
+
+    /* =========================
+       GAME CONTROLLER
+    ========================== */
+    const GameController = (() => {
+      let players = [];
+      let currentPlayerIndex = 0;
+      let gameOver = false;
+
+      const startGame = (name1, name2) => {
+        players = [
+          Player(name1 || "Player 1", "X"),
+          Player(name2 || "Player 2", "O"),
+        ];
+        currentPlayerIndex = 0;
+        gameOver = false;
+        Gameboard.resetBoard();
+        DisplayController.setStatus(`${players[0].getName()}'s turn (X)`);
+      };
+
+      const getCurrentPlayer = () => players[currentPlayerIndex];
+
+      const switchPlayer = () => {
+        currentPlayerIndex = currentPlayerIndex === 0 ? 1 : 0;
+        DisplayController.setStatus(
+          `${getCurrentPlayer().getName()}'s turn (${getCurrentPlayer().getMark()})`
+        );
+      };
+
+      const playRound = (index) => {
+        if (gameOver) return;
+
+        const placed = Gameboard.setMark(index, getCurrentPlayer().getMark());
+        if (!placed) return;
+
+        DisplayController.renderBoard();
+
+        if (checkWin()) {
+          DisplayController.setStatus(
+            `${getCurrentPlayer().getName()} wins!`
+          );
+          gameOver = true;
+          return;
+        }
+
+        if (checkTie()) {
+          DisplayController.setStatus("It's a tie!");
+          gameOver = true;
+          return;
+        }
+
+        switchPlayer();
+      };
+
+      const checkWin = () => {
+        const board = Gameboard.getBoard();
+        const winPatterns = [
+          [0,1,2], [3,4,5], [6,7,8],
+          [0,3,6], [1,4,7], [2,5,8],
+          [0,4,8], [2,4,6],
+        ];
+
+        return winPatterns.some(pattern =>
+          pattern.every(
+            index => board[index] === getCurrentPlayer().getMark()
+          )
+        );
+      };
+
+      const checkTie = () => {
+        return Gameboard.getBoard().every(cell => cell !== "");
+      };
+
+      return { startGame, playRound };
+    })();
+
+    /* =========================
+       DISPLAY CONTROLLER
+    ========================== */
+    const DisplayController = (() => {
+      const boardDiv = document.getElementById("board");
+      const statusText = document.getElementById("status");
+      const startBtn = document.getElementById("startBtn");
+
+      const renderBoard = () => {
+        boardDiv.innerHTML = "";
+        Gameboard.getBoard().forEach((mark, index) => {
+          const square = document.createElement("div");
+          square.classList.add("square");
+          square.textContent = mark;
+          square.addEventListener("click", () => {
+            GameController.playRound(index);
+          });
+          boardDiv.appendChild(square);
+        });
+      };
+
+      const setStatus = (message) => {
+        statusText.textContent = message;
+      };
+
+      startBtn.addEventListener("click", () => {
+        const p1 = document.getElementById("player1").value;
+        const p2 = document.getElementById("player2").value;
+        GameController.startGame(p1, p2);
+        renderBoard();
+      });
+
+      return { renderBoard, setStatus };
+    })();
+  </script>
+
+</body>
+</html>
